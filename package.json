@@ -1,0 +1,12 @@
+{
+  "name": "cc-dash",
+  "version": "0.1.0",
+  "description": "Claude Code desktop dashboard widget",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^37.0.0"
+  }
+}

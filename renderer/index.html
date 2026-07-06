@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'" />
+<link rel="stylesheet" href="style.css" />
+<title>CC Dash</title>
+</head>
+<body>
+<div class="glow" id="glow">
+<div class="frame" id="frame">
+<div class="hud state-offline" id="panel">
+  <div class="layer grid-bg"></div>
+  <div class="layer scanbar"></div>
+
+  <header class="header">
+    <div class="brand">
+      <span class="eq" id="eq"><i></i><i></i><i></i></span>
+      <span class="brand-name">CLAUDE::CODE</span>
+      <span class="proj" id="proj"></span>
+    </div>
+    <div class="controls">
+      <span class="pill" id="pill">OFFLINE</span>
+      <button class="icon-btn" id="btn-pin" title="置顶开关">
+        <svg viewBox="0 0 16 16" width="12" height="12"><path d="M9.5 1.5 14.5 6.5 12 7l-2.5 4-1-1L4 14.5 3 13.5 7.5 9l-1-1L10.5 5.5 9 4z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-mute" title="声音开关">
+        <svg viewBox="0 0 16 16" width="12" height="12" id="ico-sound"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor"/><path id="sound-waves" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.7 3.8a6 6 0 0 1 0 8.4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn quit" id="btn-quit" title="退出">
+        <svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="body">
+    <!-- 旋钮 + 雷达扫描环 -->
+    <section class="knob-zone">
+      <svg id="knob" viewBox="-72 -72 144 144" width="130" height="130">
+        <defs>
+          <linearGradient id="knob-metal" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop offset="0" stop-color="#1d2e33" />
+            <stop offset="0.5" stop-color="#101c20" />
+            <stop offset="1" stop-color="#081114" />
+          </linearGradient>
+          <radialGradient id="knob-face-grad" cx="0.38" cy="0.32" r="0.9">
+            <stop offset="0" stop-color="#12232a" />
+            <stop offset="1" stop-color="#060e11" />
+          </radialGradient>
+        </defs>
+        <circle class="radar-track" r="47" />
+        <circle id="radar" r="47" />
+        <g id="knob-ticks"></g>
+        <g id="knob-labels"></g>
+        <circle class="knob-groove" r="42" />
+        <circle class="knob-body" r="36" />
+        <circle class="knob-face" r="30" />
+        <g id="knob-rotor">
+          <line class="knob-needle" x1="0" y1="-14" x2="0" y2="-30" />
+          <circle class="knob-dot" cy="-22" r="2.4" />
+        </g>
+      </svg>
+      <div class="knob-caption">MODEL·DEFAULT ▸ 新会话生效</div>
+    </section>
+
+    <!-- 数据区 -->
+    <section class="stats">
+      <div class="row-model">
+        <span class="stat-label">MODEL</span>
+        <span class="stat-model" id="model">—</span>
+      </div>
+      <div class="row-ctx">
+        <div class="ctx-block">
+          <div class="stat-label">CONTEXT</div>
+          <div class="odo big" id="ctx-odo"></div>
+        </div>
+        <canvas id="spark" width="220" height="56"></canvas>
+      </div>
+      <div class="meter">
+        <div class="meter-fill" id="meter-fill"></div>
+        <span class="meter-label" id="meter-label">LOAD 0%</span>
+      </div>
+      <div class="row-bottom">
+        <div><div class="stat-label">OUTPUT</div><div class="odo sm" id="out-odo"></div></div>
+        <div><div class="stat-label">COST</div><div class="odo sm" id="cost-odo"></div></div>
+        <div class="today"><div class="stat-label">TODAY Σ</div><div class="odo sm" id="today-odo"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="alert-banner" id="alert">⚠ AUTH REQUIRED</div>
+  <div class="layer scanlines"></div>
+  <div class="toast" id="toast"></div>
+  <div class="hint" id="hint">STANDBY ▸ 等待 Claude Code 会话接入</div>
+</div>
+</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+/* ================= CYBER HUD ================= */
+:root {
+  --bg: rgba(5, 11, 13, 0.93);
+  --cyan: #1ee3f2;
+  --cyan-soft: rgba(30, 227, 242, 0.65);
+  --cyan-dim: #0b6d7a;
+  --ink: #d9f8fd;
+  --muted: #4e7880;
+  --red: #ff4545;
+  --green: #2bff9c;
+  --grid: rgba(30, 227, 242, 0.045);
+  --hairline: rgba(30, 227, 242, 0.14);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+html, body { background: transparent; overflow: hidden; }
+
+body {
+  font-family: "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+  color: var(--ink);
+  width: 100vw; height: 100vh;
+  padding: 12px;
+}
+
+/* ---- 八角切边框架：glow(光晕) > frame(霓虹描边) > hud(面板) ---- */
+.glow {
+  width: 100%; height: 100%;
+  filter: drop-shadow(0 0 10px rgba(30, 227, 242, 0.30));
+  transition: filter .4s;
+}
+.glow.waiting {
+  filter: drop-shadow(0 0 14px rgba(255, 69, 69, 0.55));
+  animation: glow-pulse 1s ease-in-out infinite;
+}
+.glow.done { filter: drop-shadow(0 0 12px rgba(43, 255, 156, 0.35)); }
+@keyframes glow-pulse {
+  50% { filter: drop-shadow(0 0 5px rgba(255, 69, 69, 0.25)); }
+}
+
+.frame {
+  width: 100%; height: 100%;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px),
+                     calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  background: linear-gradient(160deg, rgba(30,227,242,.85), rgba(30,227,242,.20) 45%, rgba(30,227,242,.60));
+  padding: 1px;
+  transition: background .4s;
+}
+.frame.waiting {
+  background: linear-gradient(160deg, rgba(255,69,69,.9), rgba(255,69,69,.25) 45%, rgba(255,69,69,.65));
+}
+.frame.done {
+  background: linear-gradient(160deg, rgba(43,255,156,.75), rgba(43,255,156,.20) 45%, rgba(43,255,156,.55));
+}
+
+.hud {
+  position: relative;
+  width: 100%; height: 100%;
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px),
+                     calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---- 背景层：网格 / 扫描亮带 / CRT 扫描线 ---- */
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.grid-bg {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.scanbar {
+  height: 64px;
+  background: linear-gradient(180deg, transparent, rgba(30, 227, 242, 0.055), transparent);
+  animation: scan 7s linear infinite;
+}
+@keyframes scan {
+  from { transform: translateY(-70px); }
+  to   { transform: translateY(300px); }
+}
+.scanlines {
+  background: repeating-linear-gradient(0deg,
+    rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  z-index: 5;
+}
+
+/* ---- header ---- */
+.header {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 16px 7px;
+  -webkit-app-region: drag;
+  border-bottom: 1px solid var(--hairline);
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-name {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 2.5px;
+  color: var(--cyan);
+  text-shadow: 0 0 8px rgba(30, 227, 242, 0.6);
+}
+.proj {
+  font-size: 9.5px; color: var(--muted); letter-spacing: .5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 86px;
+}
+
+/* 均衡器活动指示条 */
+.eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; width: 13px; }
+.eq i {
+  width: 3px; height: 25%;
+  background: var(--cyan);
+  box-shadow: 0 0 4px rgba(30, 227, 242, 0.8);
+  opacity: .35;
+  animation: eq-bounce 0.9s ease-in-out infinite;
+  animation-play-state: paused;
+}
+.eq.on i { opacity: 1; animation-play-state: running; }
+.eq i:nth-child(2) { animation-delay: .22s; }
+.eq i:nth-child(3) { animation-delay: .45s; }
+@keyframes eq-bounce { 0%, 100% { height: 22%; } 50% { height: 100%; } }
+
+.controls { display: flex; align-items: center; gap: 4px; -webkit-app-region: no-drag; }
+.pill {
+  font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+  padding: 2px 8px; margin-right: 3px; white-space: nowrap;
+  color: var(--muted);
+  border: 1px solid var(--hairline);
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.pill.running { color: var(--cyan); border-color: var(--cyan-soft); text-shadow: 0 0 6px rgba(30,227,242,.7); }
+.pill.waiting { color: var(--red); border-color: rgba(255,69,69,.7); text-shadow: 0 0 6px rgba(255,69,69,.7); animation: hard-blink 1s steps(2) infinite; }
+.pill.done    { color: var(--green); border-color: rgba(43,255,156,.55); text-shadow: 0 0 6px rgba(43,255,156,.6); }
+@keyframes hard-blink { 50% { opacity: .3; } }
+
+.icon-btn {
+  width: 22px; height: 22px; border: none;
+  background: transparent; color: var(--muted);
+  display: grid; place-items: center; cursor: pointer;
+}
+.icon-btn:hover { color: var(--cyan); filter: drop-shadow(0 0 4px rgba(30,227,242,.8)); }
+.icon-btn.quit:hover { color: var(--red); filter: drop-shadow(0 0 4px rgba(255,69,69,.8)); }
+.icon-btn.off { color: #2a3d42; }
+.icon-btn.pinned { color: var(--cyan); }
+
+/* ---- body ---- */
+.body {
+  position: relative; z-index: 2;
+  flex: 1; display: flex; align-items: center;
+  padding: 0 14px 6px 8px; gap: 4px;
+}
+
+/* ---- 旋钮 ---- */
+.knob-zone { flex: none; display: flex; flex-direction: column; align-items: center; }
+#knob { cursor: grab; }
+#knob:active { cursor: grabbing; }
+
+.radar-track { fill: none; stroke: rgba(30, 227, 242, 0.10); stroke-width: 1.5; }
+#radar {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 66 229; /* 2π·47 ≈ 295 */
+  opacity: 0;
+  transform-origin: 0 0;
+  filter: drop-shadow(0 0 3px rgba(30, 227, 242, 0.9));
+}
+.state-running #radar { opacity: 1; animation: radar-spin 2.2s linear infinite; }
+@keyframes radar-spin { to { transform: rotate(360deg); } }
+
+.knob-groove { fill: #02070a; stroke: rgba(30, 227, 242, 0.18); stroke-width: 1; }
+.knob-body { fill: url(#knob-metal); stroke: rgba(30, 227, 242, 0.25); stroke-width: 1; }
+.knob-face { fill: url(#knob-face-grad); stroke: rgba(0, 0, 0, 0.5); stroke-width: 1; }
+.knob-needle {
+  stroke: var(--cyan); stroke-width: 3; stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(30, 227, 242, 0.9));
+}
+.knob-dot { fill: var(--cyan); }
+#knob-rotor { transition: transform .45s cubic-bezier(.34, 1.4, .64, 1); }
+#knob-rotor.dragging { transition: none; }
+
+.knob-tick { stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; opacity: .55; }
+.knob-tick.active {
+  stroke: var(--cyan); opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(30, 227, 242, 0.9));
+}
+.knob-label {
+  font-size: 8.5px; font-weight: 700; letter-spacing: 1px;
+  fill: var(--muted); cursor: pointer;
+}
+.knob-label:hover { fill: var(--ink); }
+.knob-label.active {
+  fill: var(--cyan);
+  filter: drop-shadow(0 0 4px rgba(30, 227, 242, 0.8));
+}
+.knob-caption { font-size: 8px; color: var(--muted); letter-spacing: 1px; margin-top: 1px; }
+
+/* ---- 数据区 ---- */
+.stats { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding-top: 2px; }
+
+.stat-label { font-size: 8.5px; color: var(--muted); letter-spacing: 1.5px; }
+
+.row-model { display: flex; align-items: baseline; gap: 10px; }
+.stat-model {
+  font-size: 15px; font-weight: 700; color: var(--ink);
+  text-shadow: 0 0 10px rgba(30, 227, 242, 0.35);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.row-ctx { display: flex; align-items: flex-end; gap: 12px; }
+.ctx-block { min-width: 96px; }
+
+/* ---- 翻牌数字 odometer ---- */
+.odo { line-height: 1; white-space: nowrap; }
+.odo.big {
+  font-size: 25px; font-weight: 700; color: var(--ink);
+  text-shadow: 0 0 12px rgba(30, 227, 242, 0.5);
+  margin-top: 3px;
+}
+.odo.sm { font-size: 14px; font-weight: 700; margin-top: 3px; }
+.odo-cell {
+  display: inline-block; height: 1em; overflow: hidden; vertical-align: bottom;
+}
+.odo-strip {
+  display: block; white-space: pre; line-height: 1;
+  transition: transform .55s cubic-bezier(.25, .9, .3, 1);
+}
+
+#spark { width: 112px; height: 30px; margin-bottom: 2px; }
+
+/* ---- 上下文负载条（分段） ---- */
+.meter {
+  position: relative; height: 9px;
+  border: 1px solid var(--hairline);
+  background: rgba(30, 227, 242, 0.04);
+}
+.meter-fill {
+  position: absolute; inset: 1px auto 1px 1px; width: 0%;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--cyan));
+  box-shadow: 0 0 6px rgba(30, 227, 242, 0.5);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+  transition: width .6s cubic-bezier(.25, .9, .3, 1), background .4s;
+}
+.meter-fill.hot { background: linear-gradient(90deg, #a05c14, var(--red)); box-shadow: 0 0 6px rgba(255,69,69,.5); }
+.meter-label {
+  position: absolute; right: 3px; top: -1px;
+  font-size: 7.5px; letter-spacing: 1px; color: var(--muted);
+  line-height: 9px;
+}
+
+.row-bottom { display: flex; gap: 18px; }
+.row-bottom .today { margin-left: auto; text-align: right; }
+.row-bottom .today .odo { color: var(--cyan); text-shadow: 0 0 8px rgba(30, 227, 242, 0.45); }
+
+/* ---- 告警横幅 ---- */
+.alert-banner {
+  position: absolute; z-index: 6;
+  bottom: 6px; right: 16px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 1.5px;
+  color: var(--red);
+  border: 1px solid rgba(255, 69, 69, 0.65);
+  background: rgba(50, 5, 5, 0.72);
+  padding: 3px 12px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  display: none;
+  white-space: nowrap;
+}
+.state-waiting .alert-banner { display: block; animation: hard-blink 1s steps(2) infinite; }
+
+/* ---- toast & hint ---- */
+.toast {
+  position: absolute; z-index: 6;
+  left: 50%; bottom: 7px; transform: translateX(-50%);
+  font-size: 9.5px; letter-spacing: .5px; color: var(--cyan);
+  background: rgba(8, 30, 34, 0.85);
+  border: 1px solid var(--cyan-soft);
+  padding: 3px 12px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+.hint {
+  position: absolute; z-index: 6;
+  right: 18px; bottom: 8px;
+  font-size: 8.5px; letter-spacing: .5px; color: var(--muted);
+  display: none;
+}
+.hint.show { display: block; animation: hard-blink 1.6s steps(2) infinite; }

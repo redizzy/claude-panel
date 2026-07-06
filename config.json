@@ -1,0 +1,9 @@
+{
+  "port": 45777,
+  "positions": [
+    { "label": "HAIKU", "model": "claude-haiku-4-5-20251001", "short": "Haiku 4.5" },
+    { "label": "SONNET", "model": "claude-sonnet-5", "short": "Sonnet 5" },
+    { "label": "OPUS", "model": "claude-opus-4-8", "short": "Opus 4.8" },
+    { "label": "FABLE", "model": "claude-fable-5[1m]", "short": "Fable 5" }
+  ]
+}
