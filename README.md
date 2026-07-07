@@ -17,7 +17,7 @@ powershell -ExecutionPolicy Bypass -File D:\proj\p\scripts\install-shortcuts.ps1
 
 之后：开机自动启动；手动启动按 `Win` 键搜 "CC Dash"（也可固定到任务栏）。已有实例时再启动只会聚焦旧窗口（单实例锁）。取消自启：删掉 `shell:startup` 里的 `CC Dash.lnk`。
 
-开发调试仍可用 `npm start`。窗口默认出现在屏幕右上角，标题栏可拖动。按钮：置顶开关 / 静音 / 退出。
+开发调试仍可用 `npm start`。窗口默认出现在屏幕右上角，标题栏可拖动。按钮：置顶开关 / 静音 / 最小化 / 退出(最小化期间会临时出现任务栏图标用于恢复,恢复后自动隐藏)。
 
 ## 工作原理
 
@@ -26,7 +26,8 @@ Claude Code ──statusline──▶ hooks/statusline.js ──POST──▶ 12
             ──hooks────────▶ hooks/forward.js ────POST──▶      (Electron main)
 ```
 
-- `~/.claude/settings.json` 里注册了 4 个 hook（UserPromptSubmit / Notification / Stop / SessionEnd）和 statusLine 命令，全部指向本项目 `hooks/` 下的转发脚本
+- `~/.claude/settings.json` 里注册了 5 个 hook（UserPromptSubmit / Notification / PostToolUse / Stop / SessionEnd）和 statusLine 命令，全部指向本项目 `hooks/` 下的转发脚本。PostToolUse 负责"批准后回到运行态"——没有它，批准之后面板会一直停在 AUTH REQ 直到 Stop
+- 声音诊断：`GET 127.0.0.1:45777/state` 返回的 `lastSound` 字段记录最近一次放音尝试（类型 / 是否静音 / AudioContext 状态），排查"没听到提示音"用
 - 转发脚本失败静默、800ms 超时，**挂件没开时完全不影响 Claude Code**
 - token 数据从会话 transcript（JSONL）解析：上下文 = 最后一条 assistant 消息的 input + cache + output；输出 = 各消息 output_tokens 去重累加
 - 多会话时显示最近有动静的那个

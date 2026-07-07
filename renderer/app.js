@@ -25,6 +25,14 @@ let toastTimer = null;
 let audioCtx = null;
 const ac = () => (audioCtx ||= new AudioContext());
 
+/* 每次尝试放音上报主进程（GET /state 的 lastSound 字段），并兜底恢复被挂起的 AudioContext */
+function soundGate(type) {
+  const c = muted ? audioCtx : ac();
+  if (c && c.state === 'suspended') c.resume();
+  try { window.api.soundReport({ type, muted, ctx: c ? c.state : 'none' }); } catch { /* ignore */ }
+  return !muted;
+}
+
 function tone(freq, start, dur, { type = 'sine', gain = 0.12 } = {}) {
   const c = ac();
   const t0 = c.currentTime + start;
@@ -42,16 +50,16 @@ function tone(freq, start, dur, { type = 'sine', gain = 0.12 } = {}) {
 
 /* 任务完成：柔和的上行大三和弦琶音 */
 function soundComplete() {
-  if (muted) return;
-  tone(523.25, 0.00, 0.35, { gain: 0.08 });
-  tone(659.25, 0.09, 0.35, { gain: 0.08 });
-  tone(783.99, 0.18, 0.40, { gain: 0.08 });
-  tone(1046.5, 0.27, 0.60, { gain: 0.10 });
+  if (!soundGate('complete')) return;
+  tone(523.25, 0.00, 0.35, { gain: 0.15 });
+  tone(659.25, 0.09, 0.35, { gain: 0.15 });
+  tone(783.99, 0.18, 0.40, { gain: 0.15 });
+  tone(1046.5, 0.27, 0.80, { gain: 0.18 });
 }
 
 /* 等待批准：门铃式双音 ×2，更抓耳 */
 function soundApproval() {
-  if (muted) return;
+  if (!soundGate('approval')) return;
   tone(880.00, 0.00, 0.30, { type: 'triangle', gain: 0.13 });
   tone(698.46, 0.24, 0.45, { type: 'triangle', gain: 0.13 });
   tone(880.00, 0.75, 0.30, { type: 'triangle', gain: 0.13 });
@@ -329,6 +337,7 @@ function applyMuteUI() {
   $('sound-waves').style.opacity = muted ? '0' : '1';
 }
 
+$('btn-min').addEventListener('click', () => window.api.minimize());
 $('btn-quit').addEventListener('click', () => window.api.quit());
 $('btn-mute').addEventListener('click', () => {
   muted = !muted;

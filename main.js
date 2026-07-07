@@ -14,7 +14,10 @@ let win = null;
 /* ---------------- single instance ---------------- */
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
-  if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+  if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore();
+    win.show(); win.focus();
+  }
 });
 
 /* ---------------- daily totals (persisted) ---------------- */
@@ -158,6 +161,14 @@ function handleEvent(event, data) {
       activeId = id;
       break;
     }
+    case 'PostToolUse':
+      // 工具执行完毕（含批准后的那次）：批准弹窗已过，回到运行态
+      s.state = 'running';
+      s.message = '';
+      activeId = id;
+      refreshTokens(s, data.transcript_path);
+      bumpDaily(id, s.costUsd, s.outputTokens);
+      break;
     case 'Stop':
       s.state = 'done';
       s.message = '';
@@ -214,7 +225,7 @@ function startServer() {
       }).catch((e) => { res.writeHead(500); res.end(e.message); });
     } else if (req.method === 'GET' && req.url === '/state') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(snapshot()));
+      res.end(JSON.stringify({ ...snapshot(), lastSound }));
     } else {
       res.writeHead(404); res.end();
     }
@@ -254,13 +265,19 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: false, // 被全屏窗口遮挡时也要即时渲染/放音
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
+  win.on('restore', () => win.setSkipTaskbar(true));
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
 /* ---------------- IPC ---------------- */
+// 声音诊断：渲染端每次尝试放音都会上报，通过 GET /state 可查（排查"没听到提示音"）
+let lastSound = null;
+ipcMain.on('sound-report', (_e, r) => { lastSound = { ...r, t: Date.now() }; });
+
 ipcMain.handle('init', () => ({ config: CONFIG, state: snapshot() }));
 ipcMain.handle('set-model', (_e, model) => {
   try { writeSettingsModel(model); return { ok: true }; }
@@ -270,6 +287,12 @@ ipcMain.handle('toggle-pin', () => {
   const next = !win.isAlwaysOnTop();
   win.setAlwaysOnTop(next, 'screen-saver');
   return next;
+});
+ipcMain.on('minimize', () => {
+  if (!win || win.isDestroyed()) return;
+  // 平时 skipTaskbar 隐藏任务栏图标；最小化期间放回任务栏，否则无处恢复
+  win.setSkipTaskbar(false);
+  win.minimize();
 });
 ipcMain.on('quit', () => app.quit());
 
